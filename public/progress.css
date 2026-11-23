@@ -21,5 +21,6 @@
 .upgrade-copy small{font:500 12px/1.25 system-ui,sans-serif;color:#aeb9c9}
 .upgrade-level{font:800 10px system-ui,sans-serif;color:var(--lime);white-space:nowrap}
 .leader-tabs{margin-top:-5px;margin-bottom:10px}
+.dash-button{touch-action:none}
 @media(min-width:600px){.arena-wrap{min-height:560px}.game-screen{margin-inline:-40px}.hud,.game-footer{padding-inline:40px}.energy-bar{margin-inline:40px}.menu-screen,.result-screen,.leaders-screen{max-width:480px;width:100%;align-self:center}}
 @media(max-height:760px){.hero-art{height:17dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}}

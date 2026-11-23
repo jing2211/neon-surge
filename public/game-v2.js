@@ -11,6 +11,7 @@ const screens = ['menu', 'game', 'result', 'leaders'];
 const allowedDurations = [60, 90, 180];
 const upgradeDefs = {
   rapid: { icon: '»', name: 'ТУРБОЗАТВОР', text: 'Автоогонь быстрее на 13%' },
+  aim: { icon: '◉', name: 'ТОЧНЫЙ ПРИЦЕЛ', text: 'Автоогонь точнее' },
   damage: { icon: '✦', name: 'ПРОБИВНОЙ ЗАРЯД', text: '+1 к урону пули' },
   spread: { icon: '⋔', name: 'РАЗВЕТВИТЕЛЬ', text: '+1 пуля за выстрел' },
   speed: { icon: '➤', name: 'ФОРСАЖ', text: '+12% к скорости корабля' },
@@ -105,7 +106,7 @@ tg?.onEvent?.('viewportChanged', resize);
 function makeState() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   return { w, h, duration: selectedDuration, time: 0, wallStart: Date.now(), score: 0, kills: 0, hp: 3, maxHp: 5, wave: 1,
-    level: 1, xp: 0, nextXp: 5, upgrades: { rapid: 0, damage: 0, spread: 0, speed: 0, magnet: 0, heal: 0 },
+    level: 1, xp: 0, nextXp: 5, upgrades: { rapid: 0, aim: 0, damage: 0, spread: 0, speed: 0, magnet: 0, heal: 0 },
     spawn: 0, fire: 0, invulnerable: 0, dashCooldown: 0, dashTime: 0, paused: false, upgrading: false, ended: false,
     player: { x: w / 2, y: h / 2, r: 13, vx: 0, vy: -1 }, enemies: [], bullets: [], particles: [], pickups: [], runId: null };
 }
@@ -178,7 +179,7 @@ function fireWeapon() {
   if (!s.enemies.length) return;
   let target = null, nearest = Infinity;
   for (const enemy of s.enemies) { const d = (enemy.x - p.x) ** 2 + (enemy.y - p.y) ** 2; if (d < nearest) { nearest = d; target = enemy; } }
-  const base = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - .5) * .5, shots = 1 + s.upgrades.spread;
+  const base = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - .5) * .5 / (1 + s.upgrades.aim * .5), shots = 1 + s.upgrades.spread;
   for (let i = 0; i < shots; i++) {
     const angle = base + (i - (shots - 1) / 2) * .18;
     s.bullets.push({ x: p.x, y: p.y, vx: Math.cos(angle) * 390, vy: Math.sin(angle) * 390, life: .85, r: 4, damage: 1 + s.upgrades.damage });
@@ -264,6 +265,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 document.querySelectorAll('[data-duration]').forEach(button => button.onclick = () => { selectedDuration = Number(button.dataset.duration); leaderDuration = selectedDuration; localStorage.setItem('neon-duration', String(selectedDuration)); syncDurationUI(); });
 document.querySelectorAll('[data-leader-duration]').forEach(button => button.onclick = () => loadLeaders(Number(button.dataset.leaderDuration)));
 $('play').onclick = start; $('retry').onclick = start; $('dash').onclick = tryDash; $('pause').onclick = togglePause;
+$('dash').addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') tryDash(); });
 for (const id of ['show-leaders', 'result-leaders']) $(id).onclick = () => { returnScreen = currentScreen; leaderDuration = state?.duration || selectedDuration; show('leaders'); loadLeaders(leaderDuration); };
 $('leaders-back').onclick = () => show(returnScreen);
 $('sound').onclick = () => { soundOn = !soundOn; localStorage.setItem('neon-sound', soundOn ? 'on' : 'off'); $('sound').classList.toggle('muted', !soundOn); $('sound').setAttribute('aria-label', soundOn ? 'Звук включён' : 'Звук выключен'); if (soundOn) sound('pickup'); };
