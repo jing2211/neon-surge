@@ -1,6 +1,7 @@
 const tg = window.Telegram?.WebApp;
 tg?.ready?.();
 tg?.expand?.();
+tg?.disableVerticalSwipes?.();
 try { tg?.setHeaderColor?.('#080c18'); tg?.setBackgroundColor?.('#080c18'); } catch {}
 
 const $ = id => document.getElementById(id);
