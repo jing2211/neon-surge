@@ -10,12 +10,12 @@ const ctx = canvas.getContext('2d');
 const screens = ['menu', 'game', 'result', 'leaders'];
 const allowedDurations = [60, 90, 180];
 const upgradeDefs = {
-  rapid: { icon: '»', name: 'ТУРБОЗАТВОР', text: 'Автоогонь быстрее на 13%', max: 5 },
-  damage: { icon: '✦', name: 'ПРОБИВНОЙ ЗАРЯД', text: '+1 к урону пули', max: 4 },
-  spread: { icon: '⋔', name: 'РАЗВЕТВИТЕЛЬ', text: '+1 пуля за выстрел', max: 2 },
-  speed: { icon: '➤', name: 'ФОРСАЖ', text: '+12% к скорости корабля', max: 4 },
-  magnet: { icon: '◎', name: 'МАГНИТНОЕ ПОЛЕ', text: 'Радиус сбора энергии больше', max: 4 },
-  heal: { icon: '♥', name: 'РЕМОНТ', text: '+1 здоровье прямо сейчас', max: 3 }
+  rapid: { icon: '»', name: 'ТУРБОЗАТВОР', text: 'Автоогонь быстрее на 13%' },
+  damage: { icon: '✦', name: 'ПРОБИВНОЙ ЗАРЯД', text: '+1 к урону пули' },
+  spread: { icon: '⋔', name: 'РАЗВЕТВИТЕЛЬ', text: '+1 пуля за выстрел' },
+  speed: { icon: '➤', name: 'ФОРСАЖ', text: '+12% к скорости корабля' },
+  magnet: { icon: '◎', name: 'МАГНИТНОЕ ПОЛЕ', text: 'Радиус сбора энергии больше' },
+  heal: { icon: '♥', name: 'РЕМОНТ', text: '+1 здоровье прямо сейчас' }
 };
 
 let currentScreen = 'menu';
@@ -153,7 +153,7 @@ function addXp(amount) {
   if (s.xp >= s.nextXp && !s.upgrading) { s.xp -= s.nextXp; s.level++; s.nextXp = Math.min(22, 5 + s.level * 2); openUpgrade(); }
 }
 function upgradeOptions() {
-  const available = Object.keys(upgradeDefs).filter(key => key === 'heal' ? state.hp < state.maxHp : state.upgrades[key] < upgradeDefs[key].max);
+  const available = Object.keys(upgradeDefs).filter(key => key !== 'heal' || state.hp < state.maxHp);
   for (let i = available.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [available[i], available[j]] = [available[j], available[i]]; }
   return available.slice(0, 3);
 }
@@ -178,12 +178,12 @@ function fireWeapon() {
   if (!s.enemies.length) return;
   let target = null, nearest = Infinity;
   for (const enemy of s.enemies) { const d = (enemy.x - p.x) ** 2 + (enemy.y - p.y) ** 2; if (d < nearest) { nearest = d; target = enemy; } }
-  const base = Math.atan2(target.y - p.y, target.x - p.x), shots = 1 + s.upgrades.spread;
+  const base = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - .5) * .5, shots = 1 + s.upgrades.spread;
   for (let i = 0; i < shots; i++) {
     const angle = base + (i - (shots - 1) / 2) * .18;
-    s.bullets.push({ x: p.x, y: p.y, vx: Math.cos(angle) * 500, vy: Math.sin(angle) * 500, life: 1.05, r: 4, damage: 1 + s.upgrades.damage });
+    s.bullets.push({ x: p.x, y: p.y, vx: Math.cos(angle) * 390, vy: Math.sin(angle) * 390, life: .85, r: 4, damage: 1 + s.upgrades.damage });
   }
-  s.fire = .62 * Math.pow(.87, s.upgrades.rapid); sound();
+  s.fire = .9 / (1 + s.upgrades.rapid * .13); sound();
 }
 function update(dt) {
   const s = state, p = s.player; s.time += dt; s.invulnerable = Math.max(0, s.invulnerable - dt); s.dashCooldown = Math.max(0, s.dashCooldown - dt); s.dashTime = Math.max(0, s.dashTime - dt);
