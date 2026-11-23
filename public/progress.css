@@ -21,6 +21,9 @@
 .upgrade-copy small{font:500 12px/1.25 system-ui,sans-serif;color:#aeb9c9}
 .upgrade-level{font:800 10px system-ui,sans-serif;color:var(--lime);white-space:nowrap}
 .leader-tabs{margin-top:-5px;margin-bottom:10px}
+.brand-mark{display:block;width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 0 6px #d7ff4a70)}
+.hero-art .art-core{display:block;height:min(20dvh,180px);width:auto;max-width:84%;object-fit:contain;font-size:initial;transform:none;filter:drop-shadow(0 0 18px #d7ff4a60)}
+.result-glyph{display:block;width:140px;height:140px;object-fit:contain;margin:12px auto;filter:drop-shadow(0 0 16px #d7ff4a60)}
 .dash-button{touch-action:none}
 @media(min-width:600px){.arena-wrap{min-height:560px}.game-screen{margin-inline:-40px}.hud,.game-footer{padding-inline:40px}.energy-bar{margin-inline:40px}.menu-screen,.result-screen,.leaders-screen{max-width:480px;width:100%;align-self:center}}
-@media(max-height:760px){.hero-art{height:17dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}}
+@media(max-height:760px){.hero-art{height:17dvh}.hero-art .art-core{height:14dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}}
