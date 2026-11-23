@@ -19,7 +19,8 @@ export async function startBot(token, appUrl) {
   await call(token, 'setMyCommands', { commands: [
     { command: 'start', description: 'Открыть игру' },
     { command: 'play', description: 'Играть в Neon Surge' },
-    { command: 'help', description: 'Как играть' }
+    { command: 'help', description: 'Как играть' },
+    { command: 'check', description: 'Проверить доступ через мобильную сеть' }
   ] });
   await call(token, 'setChatMenuButton', { menu_button: { type: 'web_app', text: '🎮 Играть', web_app: { url: appUrl } } });
   console.log(`Telegram bot @${me.username} polling started`);
@@ -32,7 +33,13 @@ export async function startBot(token, appUrl) {
         const message = update.message;
         if (!message || message.chat.type !== 'private') continue;
         const command = (message.text || '').split(/\s+/)[0].split('@')[0];
-        if (!['/start', '/play', '/help'].includes(command)) continue;
+        if (!['/start', '/play', '/help', '/check'].includes(command)) continue;
+        if (command === '/check') {
+          await call(token, 'sendMessage', { chat_id: message.chat.id,
+            text: 'Отключи Wi-Fi и нажми кнопку ниже. Если страница открылась и показала «Сервис доступен», игра работает через текущую мобильную сеть. Бот не может определить настройки белого списка оператора напрямую.',
+            reply_markup: { inline_keyboard: [[{ text: '📶 Проверить соединение', web_app: { url: `${appUrl}/check` } }]] } });
+          continue;
+        }
         const text = command === '/help'
           ? 'Выбери забег на 60, 90 или 180 секунд. Двигайся пальцем или WASD, собирай энергию и выбирай улучшения. Автоогонь целится в ближайшего врага.'
           : '⚡ NEON SURGE\n\nВыбери время, собери мощный билд и поднимись в отдельном рейтинге своего режима.';

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c18">
+  <title>Проверка сети — NEON SURGE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/check.css">
+  <script type="module" src="/check.js"></script>
+</head>
+<body>
+  <main class="check-shell">
+    <p class="eyebrow">NEON SURGE / СЕТЬ</p>
+    <h1>ПРОВЕРКА<br><span>СОЕДИНЕНИЯ</span></h1>
+    <p class="instruction">Отключите Wi-Fi, чтобы проверить мобильный интернет.</p>
+    <div class="status" role="status" aria-live="polite">
+      <span class="status-dot"></span>
+      <div><strong id="result">Проверяем…</strong><small id="detail">Соединяемся с сервером игры</small></div>
+    </div>
+    <button id="retry" type="button">ПРОВЕРИТЬ ЕЩЁ РАЗ <span>↻</span></button>
+    <p class="note">Эта проверка показывает доступность сервера через текущую сеть. Она не может узнать, включён ли белый список у оператора, или отличить его от другой причины сбоя.</p>
+  </main>
+</body>
+</html>
