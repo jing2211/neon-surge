@@ -39,3 +39,5 @@
 .dash-button{touch-action:none}
 @media(min-width:600px){.arena-wrap{min-height:560px}.game-screen{margin-inline:-40px}.hud,.game-footer{padding-inline:40px}.energy-bar{margin-inline:40px}.menu-screen,.result-screen,.leaders-screen{max-width:480px;width:100%;align-self:center}}
 @media(max-height:760px){.hero-art{height:17dvh}.hero-art .art-core{height:14dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}.control-deck{height:140px}.move-pad{width:104px;height:104px}.control-deck .dash-button{width:76px;height:76px}}
+
+.coop-link{display:block;text-align:center;margin:12px 0;padding:14px;border:1px solid #b5ff3f;border-radius:10px;color:#b5ff3f;text-decoration:none;font-weight:800}
