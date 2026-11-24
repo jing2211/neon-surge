@@ -36,6 +36,11 @@ function userFrom(req) {
   if (!auth.startsWith('tma ')) throw new Error('Open in Telegram to save scores');
   return validateInitData(auth.slice(4), token);
 }
+function clientError(error) {
+  return /init data|Telegram|Missing user|Open in Telegram|Expired/.test(error.message) ? 401
+    : /Request too large/.test(error.message) ? 413
+    : error instanceof SyntaxError ? 400 : 500;
+}
 function rateLimit(id) {
   const now = Date.now();
   const list = (attempts.get(id) || []).filter(time => now - time < 60000);
@@ -84,7 +89,8 @@ const server = http.createServer(async (req, res) => {
     json(res, 404, { error: 'Not found' });
   } catch (error) {
     console.error(error.message);
-    json(res, /init data|Telegram|Missing user|Open in Telegram|Expired/.test(error.message) ? 401 : 400, { error: error.message });
+    const status = clientError(error);
+    json(res, status, { error: status === 500 ? 'Внутренняя ошибка сервера' : error.message });
   }
 });
 server.listen(port, () => console.log(`Game server: http://localhost:${port}`));
