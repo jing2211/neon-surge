@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { validateInitData } from './auth.js';
 import { createStore } from './store.js';
+import { createPostgresStore } from './postgres-store.js';
 import { startBot } from './bot.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,7 +14,8 @@ const token = process.env.BOT_TOKEN || '';
 const appUrl = process.env.APP_URL || '';
 const port = Number(process.env.PORT || 3000);
 const dataDir = path.resolve(root, process.env.DATA_DIR || 'data');
-const store = createStore(path.join(dataDir, 'scores.json'));
+const scoreFile = path.join(dataDir, 'scores.json');
+const store = process.env.DATABASE_URL ? createPostgresStore(process.env.DATABASE_URL, scoreFile) : createStore(scoreFile);
 await store.load();
 const runs = new Map();
 const attempts = new Map();
@@ -50,7 +52,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/leaderboard') {
       const duration = Number(new URL(req.url, 'http://localhost').searchParams.get('duration') || 90);
       if (!durations.has(duration)) return json(res, 400, { error: 'Некорректное время' });
-      return json(res, 200, { duration, leaders: store.leaderboard(duration) });
+      return json(res, 200, { duration, leaders: await store.leaderboard(duration) });
     }
     if (req.method === 'POST' && pathname === '/api/run') {
       const user = userFrom(req);
@@ -59,7 +61,7 @@ const server = http.createServer(async (req, res) => {
       if (!durations.has(duration)) return json(res, 400, { error: 'Некорректное время' });
       for (const [id, run] of runs) if (Date.now() - run.start > 600000) runs.delete(id);
       const id = randomUUID(); runs.set(id, { userId: user.id, duration, start: Date.now() });
-      return json(res, 200, { runId: id, duration, best: store.personal(user.id, duration) });
+      return json(res, 200, { runId: id, duration, best: await store.personal(user.id, duration) });
     }
     if (req.method === 'POST' && pathname === '/api/score') {
       const user = userFrom(req);
@@ -72,7 +74,7 @@ const server = http.createServer(async (req, res) => {
           Math.abs(elapsed - seconds) > 8 || score > Math.ceil(elapsed * 500))
         return json(res, 400, { error: 'Результат отклонён' });
       const isRecord = await store.record(user, run.duration, score);
-      return json(res, 200, { duration: run.duration, best: store.personal(user.id, run.duration), isRecord, leaders: store.leaderboard(run.duration) });
+      return json(res, 200, { duration: run.duration, best: await store.personal(user.id, run.duration), isRecord, leaders: await store.leaderboard(run.duration) });
     }
     if (req.method === 'GET' && files[pathname]) {
       const [filename, mime] = files[pathname];
