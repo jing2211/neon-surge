@@ -129,10 +129,10 @@ function spawnEnemy() {
   const s = state; const edge = Math.floor(Math.random() * 4);
   const x = edge === 0 ? -22 : edge === 1 ? s.w + 22 : Math.random() * s.w;
   const y = edge === 2 ? -22 : edge === 3 ? s.h + 22 : Math.random() * s.h;
-  const heavy = Math.random() < Math.min(.07 + s.wave * .018, .25); const fast = !heavy && Math.random() < .25;
-  const waveHp = 1 + Math.floor((s.wave - 1) / 3);
-  s.enemies.push({ x, y, r: heavy ? 20 : fast ? 10 : 13, hp: (heavy ? 5 : 1) + waveHp - 1,
-    speed: heavy ? 45 + s.wave * 3 : fast ? 105 + s.wave * 3 : 65 + s.wave * 3,
+  const heavy = Math.random() < Math.min(.05 + s.wave * .012, .16); const fast = !heavy && Math.random() < .2;
+  const waveHp = 1 + Math.floor((s.wave - 1) / 5);
+  s.enemies.push({ x, y, r: heavy ? 20 : fast ? 10 : 13, hp: (heavy ? 4 : 1) + waveHp - 1,
+    speed: heavy ? 34 + s.wave * 2 : fast ? 78 + s.wave * 2 : 48 + s.wave * 2,
     color: heavy ? '#ff795a' : fast ? '#65e7ed' : '#f5a06d', value: heavy ? 60 : fast ? 28 : 22, xp: heavy ? 3 : 1, pulse: Math.random() * 7 });
 }
 function burst(x, y, color, count = 8) {
@@ -193,7 +193,7 @@ function update(dt) {
   const move = getMove(); if (Math.hypot(move.x, move.y) > .1 && !s.dashTime) { p.vx = move.x; p.vy = move.y; }
   const speed = s.dashTime ? 700 : 200 * (1 + s.upgrades.speed * .12);
   p.x = Math.max(p.r, Math.min(s.w - p.r, p.x + (s.dashTime ? p.vx : move.x) * speed * dt)); p.y = Math.max(p.r, Math.min(s.h - p.r, p.y + (s.dashTime ? p.vy : move.y) * speed * dt));
-  s.spawn -= dt; if (s.spawn <= 0 && s.enemies.length < 80) { spawnEnemy(); s.spawn = Math.max(.24, 1.08 - s.time * .004) * (.72 + Math.random() * .5); }
+  s.spawn -= dt; if (s.spawn <= 0 && s.enemies.length < 45) { spawnEnemy(); s.spawn = Math.max(.65, 1.45 - s.time * .003) * (.85 + Math.random() * .3); }
   s.fire -= dt; if (s.fire <= 0) fireWeapon();
   for (const bullet of s.bullets) { bullet.x += bullet.vx * dt; bullet.y += bullet.vy * dt; bullet.life -= dt; }
   for (const enemy of s.enemies) {
