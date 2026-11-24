@@ -48,7 +48,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('content-security-policy', "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self' https://web.telegram.org");
-    if (req.method === 'GET' && pathname === '/health') return json(res, 200, { ok: true });
+    if (req.method === 'GET' && pathname === '/health') return json(res, 200, { ok: true, storage: process.env.DATABASE_URL ? 'postgres' : 'file' });
     if (req.method === 'GET' && pathname === '/api/leaderboard') {
       const duration = Number(new URL(req.url, 'http://localhost').searchParams.get('duration') || 90);
       if (!durations.has(duration)) return json(res, 400, { error: 'Некорректное время' });
