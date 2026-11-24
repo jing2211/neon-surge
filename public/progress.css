@@ -8,6 +8,18 @@
 .energy-bar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#65e7ed,var(--lime));transition:width .15s}
 .energy-bar small{position:absolute;inset:0;display:grid;place-items:center;font:800 9px system-ui,sans-serif;letter-spacing:1.2px;color:white;text-shadow:0 1px 2px #000}
 .arena-wrap{min-height:430px;border-inline-color:#435572}
+.arena-wrap{display:flex;flex-direction:column}
+.arena-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.arena-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.control-deck{height:170px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 22px;background:linear-gradient(180deg,#101b30,#0b1425);border-top:1px solid #354660}
+.pad-wrap{display:flex;align-items:center;gap:14px}
+.control-label{font:800 10px system-ui,sans-serif;letter-spacing:1.4px;color:#8f9caf;writing-mode:vertical-rl;transform:rotate(180deg)}
+.move-pad{width:126px;height:126px;border:2px solid #5b7380;border-radius:50%;position:relative;background:radial-gradient(circle,#172a32 0 25%,#101d2e 70%);box-shadow:inset 0 0 24px #65e7ed16;touch-action:none;user-select:none}
+.move-pad::before,.move-pad::after{content:"";position:absolute;background:#405766;pointer-events:none}
+.move-pad::before{width:1px;height:80%;left:50%;top:10%}
+.move-pad::after{height:1px;width:80%;top:50%;left:10%}
+.pad-thumb{position:absolute;left:50%;top:50%;width:46px;height:46px;border:2px solid var(--lime);border-radius:50%;background:#24331f;box-shadow:0 0 18px #d7ff4a70;transform:translate(-50%,-50%);pointer-events:none}
+.control-deck .dash-button{position:static;flex:none;width:88px;height:88px}
 .game-footer{padding-inline:12px}
 .upgrade-overlay{position:absolute;inset:0;z-index:5;background:#050914e8;display:grid;place-items:center;padding:18px}
 .upgrade-panel{width:min(100%,480px);background:#0c1425;border:1px solid #4b5d78;padding:20px;box-shadow:0 20px 70px #000}
@@ -26,4 +38,4 @@
 .result-glyph{display:block;width:140px;height:140px;object-fit:contain;margin:12px auto;filter:drop-shadow(0 0 16px #d7ff4a60)}
 .dash-button{touch-action:none}
 @media(min-width:600px){.arena-wrap{min-height:560px}.game-screen{margin-inline:-40px}.hud,.game-footer{padding-inline:40px}.energy-bar{margin-inline:40px}.menu-screen,.result-screen,.leaders-screen{max-width:480px;width:100%;align-self:center}}
-@media(max-height:760px){.hero-art{height:17dvh}.hero-art .art-core{height:14dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}}
+@media(max-height:760px){.hero-art{height:17dvh}.hero-art .art-core{height:14dvh}.menu-screen .subtitle{margin:8px 0 12px}.duration-picker{margin-bottom:12px}.menu-stats{margin-top:16px}.arena-wrap{min-height:360px}.control-deck{height:140px}.move-pad{width:104px;height:104px}.control-deck .dash-button{width:76px;height:76px}}

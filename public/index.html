@@ -34,7 +34,11 @@
     <section id="game" class="screen game-screen hidden" aria-label="Игровая арена">
       <div class="hud"><div><small>СЧЁТ</small><strong id="score">0000</strong></div><div class="hud-center"><small>ВРЕМЯ</small><strong id="timer">01:30</strong></div><div class="hp"><small>ЗДОРОВЬЕ</small><div id="hearts" aria-label="Здоровье">♥ ♥ ♥</div></div></div>
       <div class="energy-bar"><span id="energy-fill"></span><small id="level-label">УР. 1 · 0 / 5</small></div>
-      <div class="arena-wrap"><canvas id="arena" aria-label="Игровое поле"></canvas><div id="wave-message" class="wave-message">ВОЛНА 1</div><div id="pause-overlay" class="pause-overlay hidden">ПАУЗА</div><div id="upgrade-overlay" class="upgrade-overlay hidden"><div class="upgrade-panel"><div class="eyebrow">НОВЫЙ УРОВЕНЬ</div><h3>ВЫБЕРИ УЛУЧШЕНИЕ</h3><div id="upgrade-list" class="upgrade-list"></div></div></div><button id="dash" class="dash-button" type="button" aria-label="Рывок">РЫВОК<span id="dash-cooldown">ГОТОВ</span></button></div>
+      <div class="arena-wrap">
+        <div class="arena-stage"><canvas id="arena" aria-label="Игровое поле"></canvas><div id="wave-message" class="wave-message">ВОЛНА 1</div></div>
+        <div class="control-deck"><div class="pad-wrap"><span class="control-label">ДВИЖЕНИЕ</span><div id="move-pad" class="move-pad" aria-label="Джойстик движения"><span id="pad-thumb" class="pad-thumb"></span></div></div><button id="dash" class="dash-button" type="button" aria-label="Рывок">РЫВОК<span id="dash-cooldown">ГОТОВ</span></button></div>
+        <div id="pause-overlay" class="pause-overlay hidden">ПАУЗА</div><div id="upgrade-overlay" class="upgrade-overlay hidden"><div class="upgrade-panel"><div class="eyebrow">НОВЫЙ УРОВЕНЬ</div><h3>ВЫБЕРИ УЛУЧШЕНИЕ</h3><div id="upgrade-list" class="upgrade-list"></div></div></div>
+      </div>
       <div class="game-footer"><span>ДВИГАЙСЯ · АВТООГОНЬ</span><button id="pause" type="button">ПАУЗА ‖</button></div>
     </section>
     <section id="result" class="screen result-screen hidden">

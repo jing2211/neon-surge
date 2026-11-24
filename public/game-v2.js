@@ -102,6 +102,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 tg?.onEvent?.('viewportChanged', resize);
+new ResizeObserver(resize).observe(document.querySelector('.arena-stage'));
 
 function makeState() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -159,7 +160,7 @@ function upgradeOptions() {
   return available.slice(0, 3);
 }
 function openUpgrade() {
-  const s = state; s.upgrading = true; s.paused = true; joystick = null;
+  const s = state; s.upgrading = true; s.paused = true; clearJoystick();
   const list = $('upgrade-list'); list.replaceChildren();
   for (const key of upgradeOptions()) {
     const def = upgradeDefs[key], button = document.createElement('button'); button.type = 'button'; button.className = 'upgrade-card';
@@ -239,7 +240,7 @@ function draw() {
   for (const bullet of s.bullets) { ctx.fillStyle = '#d7ff4a'; ctx.shadowColor = '#d7ff4a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.r, 0, Math.PI * 2); ctx.fill(); }
   ctx.shadowBlur = 0; for (const particle of s.particles) { ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 2)); ctx.fillStyle = particle.color; ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4); } ctx.globalAlpha = 1;
   if (s.invulnerable <= 0 || Math.floor(s.time * 14) % 2 === 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 2); ctx.shadowColor = '#d7ff4a'; ctx.shadowBlur = 20; ctx.fillStyle = '#d7ff4a'; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 12); ctx.lineTo(0, 7); ctx.lineTo(-12, 12); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#091124'; ctx.fillRect(-3, -3, 6, 7); ctx.restore(); }
-  if (joystick) { ctx.strokeStyle = '#d7ff4a88'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 34, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#d7ff4a88'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.x * 25, joystick.startY + joystick.y * 25, 9, 0, Math.PI * 2); ctx.fill(); }
+  if (joystick?.source === 'canvas') { ctx.strokeStyle = '#d7ff4a88'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 34, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#d7ff4a88'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.x * 25, joystick.startY + joystick.y * 25, 9, 0, Math.PI * 2); ctx.fill(); }
 }
 function loop(now) { if (!state || state.ended) return; const dt = Math.min((now - lastFrame) / 1000, .05); lastFrame = now; if (!state.paused) update(dt); draw(); if (!state.ended) frame = requestAnimationFrame(loop); }
 async function end(victory) {
@@ -256,9 +257,19 @@ async function end(victory) {
 }
 function togglePause() { if (!state || state.ended || state.upgrading) return; state.paused = !state.paused; $('pause-overlay').classList.toggle('hidden', !state.paused); $('pause').textContent = state.paused ? 'ПРОДОЛЖИТЬ ▶' : 'ПАУЗА ‖'; lastFrame = performance.now(); }
 function pointerPosition(event) { const r = canvas.getBoundingClientRect(); return { x: event.clientX - r.left, y: event.clientY - r.top }; }
-canvas.addEventListener('pointerdown', event => { if (!state || state.paused) return; const p = pointerPosition(event); joystick = { id: event.pointerId, startX: p.x, startY: p.y, x: 0, y: 0 }; canvas.setPointerCapture(event.pointerId); });
-canvas.addEventListener('pointermove', event => { if (!joystick || joystick.id !== event.pointerId) return; const p = pointerPosition(event), dx = p.x - joystick.startX, dy = p.y - joystick.startY, length = Math.hypot(dx, dy); joystick.x = length > 36 ? dx / length : dx / 36; joystick.y = length > 36 ? dy / length : dy / 36; });
-for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => { if (joystick?.id === event.pointerId) joystick = null; });
+function clearJoystick() { joystick = null; $('pad-thumb').style.transform = 'translate(-50%, -50%)'; }
+canvas.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; const p = pointerPosition(event); joystick = { source: 'canvas', id: event.pointerId, startX: p.x, startY: p.y, x: 0, y: 0 }; canvas.setPointerCapture(event.pointerId); });
+canvas.addEventListener('pointermove', event => { if (joystick?.source !== 'canvas' || joystick.id !== event.pointerId) return; const p = pointerPosition(event), dx = p.x - joystick.startX, dy = p.y - joystick.startY, length = Math.hypot(dx, dy); joystick.x = length > 36 ? dx / length : dx / 36; joystick.y = length > 36 ? dy / length : dy / 36; });
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => { if (joystick?.source === 'canvas' && joystick.id === event.pointerId) clearJoystick(); });
+const movePad = $('move-pad');
+movePad.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; joystick = { source: 'pad', id: event.pointerId, x: 0, y: 0 }; movePad.setPointerCapture(event.pointerId); });
+movePad.addEventListener('pointermove', event => {
+  if (joystick?.source !== 'pad' || joystick.id !== event.pointerId) return;
+  const r = movePad.getBoundingClientRect(), dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2), length = Math.hypot(dx, dy), scale = length > 42 ? 42 / length : 1;
+  joystick.x = dx * scale / 42; joystick.y = dy * scale / 42;
+  $('pad-thumb').style.transform = `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
+});
+for (const type of ['pointerup', 'pointercancel']) movePad.addEventListener(type, event => { if (joystick?.source === 'pad' && joystick.id === event.pointerId) clearJoystick(); });
 window.addEventListener('keydown', event => { const key = event.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright', ' '].includes(key)) { event.preventDefault(); keys.add(key); } if (key === ' ' && currentScreen === 'game' && !event.repeat) tryDash(); if (key === 'escape' && currentScreen === 'game') togglePause(); });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state && !state.ended && !state.paused) togglePause(); });
