@@ -1,4 +1,5 @@
-import { waveAt, wavePressure } from './waves.js';
+import { BOSS_WAVE, waveAt, wavePressure } from './waves.js';
+import { bossAttack, createBoss } from './boss.js';
 
 const tg = window.Telegram?.WebApp;
 tg?.ready?.();
@@ -110,8 +111,8 @@ function makeState() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   return { w, h, duration: selectedDuration, time: 0, wallStart: Date.now(), score: 0, kills: 0, hp: 3, maxHp: 5, wave: 1,
     level: 1, xp: 0, nextXp: 5, upgrades: { rapid: 0, aim: 0, damage: 0, spread: 0, speed: 0, magnet: 0, heal: 0 },
-    spawn: 0, fire: 0, invulnerable: 0, dashCooldown: 0, dashTime: 0, paused: false, upgrading: false, ended: false,
-    player: { x: w / 2, y: h / 2, r: 13, vx: 0, vy: -1 }, enemies: [], bullets: [], particles: [], pickups: [], runId: null };
+    spawn: 0, fire: 0, invulnerable: 0, dashCooldown: 0, dashTime: 0, paused: false, upgrading: false, ended: false, bossSpawned: false,
+    player: { x: w / 2, y: h / 2, r: 13, vx: 0, vy: -1 }, enemies: [], bullets: [], enemyShots: [], particles: [], pickups: [], runId: null };
 }
 async function start() {
   show('game'); state = makeState(); updateHud(); announceWave(1);
@@ -136,6 +137,11 @@ function spawnEnemy() {
   s.enemies.push({ x, y, r: heavy ? 20 : fast ? 10 : 13, hp: (heavy ? 4 : 1) + waveHp - 1,
     speed: heavy ? 34 + s.wave * 2 : fast ? 78 + s.wave * 2 : 48 + s.wave * 2,
     color: heavy ? '#ff795a' : fast ? '#65e7ed' : '#f5a06d', value: heavy ? 60 : fast ? 28 : 22, xp: heavy ? 3 : 1, pulse: Math.random() * 7 });
+}
+function spawnBoss() {
+  const s = state;
+  s.bossSpawned = true;
+  s.enemies.push(createBoss(s.w / 2, -42));
 }
 function burst(x, y, color, count = 8) {
   for (let i = 0; i < count; i++) { const angle = Math.random() * Math.PI * 2, speed = 35 + Math.random() * 130; state.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: .25 + Math.random() * .35, color }); }
@@ -191,7 +197,9 @@ function fireWeapon() {
 }
 function update(dt) {
   const s = state, p = s.player; s.time += dt; s.invulnerable = Math.max(0, s.invulnerable - dt); s.dashCooldown = Math.max(0, s.dashCooldown - dt); s.dashTime = Math.max(0, s.dashTime - dt);
-  const wave = waveAt(s.time); if (wave !== s.wave) { s.wave = wave; announceWave(wave); }
+  const wave = waveAt(s.time, s.duration === 60 ? 15 : 20);
+  if (wave !== s.wave) { s.wave = wave; announceWave(wave); }
+  if (wave >= BOSS_WAVE && !s.bossSpawned) spawnBoss();
   const move = getMove(); if (Math.hypot(move.x, move.y) > .1 && !s.dashTime) { p.vx = move.x; p.vy = move.y; }
   const speed = s.dashTime ? 700 : 200 * (1 + s.upgrades.speed * .12);
   p.x = Math.max(p.r, Math.min(s.w - p.r, p.x + (s.dashTime ? p.vx : move.x) * speed * dt)); p.y = Math.max(p.r, Math.min(s.h - p.r, p.y + (s.dashTime ? p.vy : move.y) * speed * dt));
@@ -208,11 +216,24 @@ function update(dt) {
     const dx = p.x - enemy.x, dy = p.y - enemy.y, distance = Math.hypot(dx, dy) || 1; enemy.x += dx / distance * enemy.speed * dt; enemy.y += dy / distance * enemy.speed * dt; enemy.pulse += dt * 4;
     if (distance < p.r + enemy.r - 2 && s.invulnerable <= 0) { s.hp--; s.invulnerable = 1.1; burst(p.x, p.y, '#ff795a', 16); sound('hit'); haptic('heavy'); if (s.hp <= 0) { end(false); return; } }
   }
+  const boss = s.enemies.find(enemy => enemy.boss && enemy.hp > 0);
+  if (boss) {
+    boss.attackTimer -= dt;
+    if (boss.attackTimer <= 0) { s.enemyShots.push(...bossAttack(boss, p)); boss.attackTimer = 1.8; }
+  }
+  for (const shot of s.enemyShots) {
+    shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
+    if (shot.life > 0 && s.invulnerable <= 0 && Math.hypot(shot.x - p.x, shot.y - p.y) < shot.r + p.r) {
+      shot.life = 0; s.hp--; s.invulnerable = 1.1; burst(p.x, p.y, '#ff3e8a', 16); sound('hit'); haptic('heavy');
+      if (s.hp <= 0) { end(false); return; }
+    }
+  }
+  s.enemyShots = s.enemyShots.filter(shot => shot.life > 0 && shot.x > -30 && shot.x < s.w + 30 && shot.y > -30 && shot.y < s.h + 30);
   for (const bullet of s.bullets) {
     if (bullet.life <= 0) continue;
     for (const enemy of s.enemies) if (enemy.hp > 0 && (bullet.x - enemy.x) ** 2 + (bullet.y - enemy.y) ** 2 < (bullet.r + enemy.r) ** 2) {
-      bullet.life = 0; enemy.hp -= bullet.damage; burst(bullet.x, bullet.y, enemy.color, 3);
-      if (enemy.hp <= 0) { s.kills++; s.score += enemy.value; addXp(enemy.xp); burst(enemy.x, enemy.y, enemy.color, 9); s.pickups.push({ x: enemy.x, y: enemy.y, r: 6, life: 10, xp: 1 }); }
+      bullet.life = 0; enemy.hp -= bullet.damage * (enemy.boss ? 10 : 1); burst(bullet.x, bullet.y, enemy.color, 3);
+      if (enemy.hp <= 0) { s.kills++; s.score += enemy.value; addXp(enemy.xp); burst(enemy.x, enemy.y, enemy.color, enemy.boss ? 36 : 9); s.pickups.push({ x: enemy.x, y: enemy.y, r: 6, life: 10, xp: enemy.boss ? 8 : 1 }); }
       break;
     }
   }
@@ -245,8 +266,13 @@ function draw() {
   for (const pickup of s.pickups) { ctx.fillStyle = '#d7ff4a'; ctx.shadowColor = '#d7ff4a'; ctx.shadowBlur = 15; ctx.beginPath(); ctx.arc(pickup.x, pickup.y, pickup.r, 0, Math.PI * 2); ctx.fill(); }
   ctx.shadowBlur = 0;
   for (const enemy of s.enemies) { ctx.save(); ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.pulse * .15); ctx.fillStyle = enemy.color; ctx.shadowColor = enemy.color; ctx.shadowBlur = 12; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, r = enemy.r * (i % 2 ? .82 : 1); if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#091124'; ctx.beginPath(); ctx.arc(0, 0, enemy.r * .35, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  for (const enemy of s.enemies) if (enemy.boss) {
+    ctx.fillStyle = '#401427'; ctx.fillRect(enemy.x - 40, enemy.y - 53, 80, 7);
+    ctx.fillStyle = '#ff3e8a'; ctx.fillRect(enemy.x - 40, enemy.y - 53, 80 * Math.max(0, enemy.hp) / enemy.maxHp, 7);
+  }
   for (const bullet of s.bullets) { ctx.fillStyle = '#d7ff4a'; ctx.shadowColor = '#d7ff4a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.r, 0, Math.PI * 2); ctx.fill(); }
-  ctx.shadowBlur = 0; for (const particle of s.particles) { ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 2)); ctx.fillStyle = particle.color; ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4); } ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0; for (const shot of s.enemyShots) { ctx.fillStyle = '#ff3e8a'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.r, 0, Math.PI * 2); ctx.fill(); }
+  for (const particle of s.particles) { ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 2)); ctx.fillStyle = particle.color; ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4); } ctx.globalAlpha = 1;
   if (s.invulnerable <= 0 || Math.floor(s.time * 14) % 2 === 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 2); ctx.shadowColor = '#d7ff4a'; ctx.shadowBlur = 20; ctx.fillStyle = '#d7ff4a'; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 12); ctx.lineTo(0, 7); ctx.lineTo(-12, 12); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#091124'; ctx.fillRect(-3, -3, 6, 7); ctx.restore(); }
   if (joystick?.source === 'canvas') { ctx.strokeStyle = '#d7ff4a88'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 34, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#d7ff4a88'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.x * 25, joystick.startY + joystick.y * 25, 9, 0, Math.PI * 2); ctx.fill(); }
 }

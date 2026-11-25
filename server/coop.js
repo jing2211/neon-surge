@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
-import { waveAt, wavePressure } from '../public/waves.js';
+import { BOSS_WAVE, waveAt, wavePressure } from '../public/waves.js';
+import { bossAttack, createBoss } from '../public/boss.js';
 
 const WIDTH = 800;
 const HEIGHT = 600;
@@ -30,7 +31,7 @@ export function attachCoop(server) {
       try { data = JSON.parse(raw); } catch { return fail('Некорректное сообщение'); }
       if (data.type === 'create' && !room) {
         const id = code();
-        room = { id, players: [], phase: 'waiting', score: 0, hp: 6, enemies: [], bullets: [], time: 0, spawn: 0, shot: 0, last: Date.now(), expires: Date.now() + 15 * 60_000 };
+        room = { id, players: [], phase: 'waiting', score: 0, hp: 6, enemies: [], bullets: [], enemyShots: [], bossSpawned: false, time: 0, spawn: 0, shot: 0, last: Date.now(), expires: Date.now() + 15 * 60_000 };
         player = makePlayer(ws, 0); room.players.push(player); rooms.set(id, room);
         send(ws, { type: 'joined', code: id, slot: 0 });
       } else if (data.type === 'join' && !room) {
@@ -62,6 +63,7 @@ export function attachCoop(server) {
       for (const p of room.players) { p.x = clamp(p.x + p.dx * 220 * dt, 18, WIDTH - 18); p.y = clamp(p.y + p.dy * 220 * dt, 18, HEIGHT - 18); p.inv = Math.max(0, p.inv - dt); }
       const wave = waveAt(room.time, 15);
       const pressure = wavePressure(wave);
+      if (wave >= BOSS_WAVE && !room.bossSpawned) { room.enemies.push(createBoss(WIDTH / 2, -42)); room.bossSpawned = true; }
       room.spawn -= dt;
       if (room.spawn <= 0) {
         const count = Math.min(pressure.batch, pressure.cap - room.enemies.length);
@@ -84,12 +86,27 @@ export function attachCoop(server) {
         const p = room.players.reduce((best, item) => Math.hypot(enemy.x - item.x, enemy.y - item.y) < Math.hypot(enemy.x - best.x, enemy.y - best.y) ? item : best);
         const d = Math.hypot(p.x - enemy.x, p.y - enemy.y) || 1;
         enemy.x += (p.x - enemy.x) / d * enemy.speed * dt; enemy.y += (p.y - enemy.y) / d * enemy.speed * dt;
-        if (d < 27 && p.inv <= 0) { room.hp--; p.inv = 1.2; }
+        if (d < (enemy.boss ? 49 : 27) && p.inv <= 0) { room.hp--; p.inv = 1.2; }
       }
+      const boss = room.enemies.find(enemy => enemy.boss && enemy.hp > 0);
+      if (boss) {
+        boss.attackTimer -= dt;
+        if (boss.attackTimer <= 0) {
+          const target = room.players.reduce((best, p) => Math.hypot(p.x - boss.x, p.y - boss.y) < Math.hypot(best.x - boss.x, best.y - boss.y) ? p : best);
+          room.enemyShots.push(...bossAttack(boss, target)); boss.attackTimer = 1.8;
+        }
+      }
+      for (const shot of room.enemyShots) {
+        shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
+        for (const p of room.players) if (shot.life > 0 && p.inv <= 0 && Math.hypot(shot.x - p.x, shot.y - p.y) < shot.r + 13) {
+          room.hp--; p.inv = 1.2; shot.life = 0; break;
+        }
+      }
+      room.enemyShots = room.enemyShots.filter(shot => shot.life > 0 && shot.x > -30 && shot.x < WIDTH + 30 && shot.y > -30 && shot.y < HEIGHT + 30);
       for (const bullet of room.bullets) {
         bullet.x += bullet.vx * dt; bullet.y += bullet.vy * dt; bullet.life -= dt;
-        const hit = room.enemies.find(enemy => enemy.hp > 0 && Math.hypot(enemy.x - bullet.x, enemy.y - bullet.y) < 17);
-        if (hit) { hit.hp--; bullet.life = 0; if (hit.hp === 0) room.score += 100; }
+        const hit = room.enemies.find(enemy => enemy.hp > 0 && Math.hypot(enemy.x - bullet.x, enemy.y - bullet.y) < (enemy.boss ? 40 : 17));
+        if (hit) { hit.hp -= hit.boss ? 4 : 1; bullet.life = 0; if (hit.hp <= 0) room.score += hit.boss ? 1500 : 100; }
       }
       room.enemies = room.enemies.filter(e => e.hp > 0);
       room.bullets = room.bullets.filter(b => b.life > 0);
@@ -97,7 +114,7 @@ export function attachCoop(server) {
         room.phase = 'ended'; rooms.delete(room.id);
         for (const p of room.players) send(p.ws, { type: 'ended', reason: room.hp <= 0 ? 'Корабли уничтожены' : 'Победа!', score: room.score });
       } else {
-        const snapshot = { type: 'state', time: room.time, wave, score: room.score, hp: room.hp, players: room.players.map(p => ({ x: p.x, y: p.y, inv: p.inv })), enemies: room.enemies.map(e => ({ x: e.x, y: e.y })), bullets: room.bullets.map(b => ({ x: b.x, y: b.y })) };
+        const snapshot = { type: 'state', time: room.time, wave, score: room.score, hp: room.hp, players: room.players.map(p => ({ x: p.x, y: p.y, inv: p.inv })), enemies: room.enemies.map(e => ({ x: e.x, y: e.y, boss: !!e.boss, hp: e.hp })), bullets: room.bullets.map(b => ({ x: b.x, y: b.y })), enemyShots: room.enemyShots.map(b => ({ x: b.x, y: b.y, r: b.r })) };
         for (const p of room.players) send(p.ws, snapshot);
       }
     }

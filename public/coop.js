@@ -43,7 +43,8 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(p.x, p.y - 17); ctx.lineTo(p.x - 13, p.y + 13); ctx.lineTo(p.x + 13, p.y + 13); ctx.closePath(); ctx.fill();
     });
     ctx.fillStyle = '#ff6f91';
-    for (const e of snapshot.enemies) { ctx.beginPath(); ctx.arc(e.x, e.y, 12, 0, Math.PI * 2); ctx.fill(); }
+    for (const e of snapshot.enemies) { ctx.fillStyle = e.boss ? '#ff3e8a' : '#ff6f91'; ctx.beginPath(); ctx.arc(e.x, e.y, e.boss ? 36 : 12, 0, Math.PI * 2); ctx.fill(); if (e.boss) { ctx.fillStyle = '#401427'; ctx.fillRect(e.x - 40, e.y - 51, 80, 7); ctx.fillStyle = '#ff3e8a'; ctx.fillRect(e.x - 40, e.y - 51, 80 * Math.max(0, e.hp) / 150, 7); } }
+    ctx.fillStyle = '#ff3e8a'; for (const b of snapshot.enemyShots) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#eaff9b';
     for (const b of snapshot.bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill(); }
   }
