@@ -8,8 +8,8 @@ export const BOSS_HP = 150;
 export function wavePressure(wave) {
   const level = Math.max(1, Math.floor(wave));
   return {
-    batch: Math.min(6, level),
-    interval: Math.max(0.55, 1.5 - (level - 1) * 0.12),
-    cap: Math.min(70, 12 + level * 8)
+    batch: Math.min(5, 1 + Math.floor(level * 0.7)),
+    interval: Math.max(0.65, 1.65 - (level - 1) * 0.11),
+    cap: Math.min(58, 10 + level * 6)
   };
 }
