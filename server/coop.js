@@ -118,7 +118,7 @@ export function attachCoop(server) {
         for (const p of room.players) send(p.ws, snapshot);
       }
     }
-  }, 50);
+  }, 33);
   timer.unref();
   return { rooms, close: () => { clearInterval(timer); wss.close(); } };
 }
