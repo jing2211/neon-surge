@@ -21,7 +21,7 @@ await store.load();
 const runs = new Map();
 const attempts = new Map();
 const durations = new Set([60, 90, 180]);
-const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/check': ['check.html', 'text/html; charset=utf-8'], '/check.css': ['check.css', 'text/css; charset=utf-8'], '/check.js': ['check.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/progress.css': ['progress.css', 'text/css; charset=utf-8'], '/game.js': ['game.js', 'text/javascript; charset=utf-8'], '/game-v2.js': ['game-v2.js', 'text/javascript; charset=utf-8'], '/neon-ship.png': ['neon-ship.png', 'image/png'], '/coop': ['coop.html', 'text/html; charset=utf-8'], '/coop.js': ['coop.js', 'text/javascript; charset=utf-8'], '/coop.css': ['coop.css', 'text/css; charset=utf-8'] };
+const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/check': ['check.html', 'text/html; charset=utf-8'], '/check.css': ['check.css', 'text/css; charset=utf-8'], '/check.js': ['check.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/progress.css': ['progress.css', 'text/css; charset=utf-8'], '/game.js': ['game.js', 'text/javascript; charset=utf-8'], '/game-v2.js': ['game-v2.js', 'text/javascript; charset=utf-8'], '/waves.js': ['waves.js', 'text/javascript; charset=utf-8'], '/neon-ship.png': ['neon-ship.png', 'image/png'], '/coop': ['coop.html', 'text/html; charset=utf-8'], '/coop.js': ['coop.js', 'text/javascript; charset=utf-8'], '/coop.css': ['coop.css', 'text/css; charset=utf-8'] };
 
 function json(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });

@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
+import { waveAt, wavePressure } from '../public/waves.js';
 
 const WIDTH = 800;
 const HEIGHT = 600;
@@ -59,11 +60,16 @@ export function attachCoop(server) {
       if (room.phase !== 'playing') continue;
       const dt = Math.min((now - room.last) / 1000, .1); room.last = now; room.time += dt;
       for (const p of room.players) { p.x = clamp(p.x + p.dx * 220 * dt, 18, WIDTH - 18); p.y = clamp(p.y + p.dy * 220 * dt, 18, HEIGHT - 18); p.inv = Math.max(0, p.inv - dt); }
+      const wave = waveAt(room.time, 15);
+      const pressure = wavePressure(wave);
       room.spawn -= dt;
-      if (room.spawn <= 0 && room.enemies.length < 40) {
-        const side = Math.floor(Math.random() * 4);
-        room.enemies.push({ id: randomUUID(), x: side === 0 ? -12 : side === 1 ? WIDTH + 12 : Math.random() * WIDTH, y: side === 2 ? -12 : side === 3 ? HEIGHT + 12 : Math.random() * HEIGHT, hp: 2, speed: 48 + room.time * .3 });
-        room.spawn = Math.max(.5, 1.2 - room.time * .004);
+      if (room.spawn <= 0) {
+        const count = Math.min(pressure.batch, pressure.cap - room.enemies.length);
+        for (let i = 0; i < count; i++) {
+          const side = Math.floor(Math.random() * 4);
+          room.enemies.push({ id: randomUUID(), x: side === 0 ? -12 : side === 1 ? WIDTH + 12 : Math.random() * WIDTH, y: side === 2 ? -12 : side === 3 ? HEIGHT + 12 : Math.random() * HEIGHT, hp: 2, speed: 48 + room.time * .3 });
+        }
+        room.spawn = pressure.interval;
       }
       room.shot -= dt;
       if (room.shot <= 0 && room.enemies.length) {
@@ -91,7 +97,7 @@ export function attachCoop(server) {
         room.phase = 'ended'; rooms.delete(room.id);
         for (const p of room.players) send(p.ws, { type: 'ended', reason: room.hp <= 0 ? 'Корабли уничтожены' : 'Победа!', score: room.score });
       } else {
-        const snapshot = { type: 'state', time: room.time, score: room.score, hp: room.hp, players: room.players.map(p => ({ x: p.x, y: p.y, inv: p.inv })), enemies: room.enemies.map(e => ({ x: e.x, y: e.y })), bullets: room.bullets.map(b => ({ x: b.x, y: b.y })) };
+        const snapshot = { type: 'state', time: room.time, wave, score: room.score, hp: room.hp, players: room.players.map(p => ({ x: p.x, y: p.y, inv: p.inv })), enemies: room.enemies.map(e => ({ x: e.x, y: e.y })), bullets: room.bullets.map(b => ({ x: b.x, y: b.y })) };
         for (const p of room.players) send(p.ws, snapshot);
       }
     }

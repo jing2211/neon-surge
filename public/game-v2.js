@@ -1,3 +1,5 @@
+import { waveAt, wavePressure } from './waves.js';
+
 const tg = window.Telegram?.WebApp;
 tg?.ready?.();
 tg?.expand?.();
@@ -189,11 +191,17 @@ function fireWeapon() {
 }
 function update(dt) {
   const s = state, p = s.player; s.time += dt; s.invulnerable = Math.max(0, s.invulnerable - dt); s.dashCooldown = Math.max(0, s.dashCooldown - dt); s.dashTime = Math.max(0, s.dashTime - dt);
-  const wave = 1 + Math.floor(s.time / 20); if (wave !== s.wave) { s.wave = wave; announceWave(wave); }
+  const wave = waveAt(s.time); if (wave !== s.wave) { s.wave = wave; announceWave(wave); }
   const move = getMove(); if (Math.hypot(move.x, move.y) > .1 && !s.dashTime) { p.vx = move.x; p.vy = move.y; }
   const speed = s.dashTime ? 700 : 200 * (1 + s.upgrades.speed * .12);
   p.x = Math.max(p.r, Math.min(s.w - p.r, p.x + (s.dashTime ? p.vx : move.x) * speed * dt)); p.y = Math.max(p.r, Math.min(s.h - p.r, p.y + (s.dashTime ? p.vy : move.y) * speed * dt));
-  s.spawn -= dt; if (s.spawn <= 0 && s.enemies.length < 45) { spawnEnemy(); s.spawn = Math.max(.65, 1.45 - s.time * .003) * (.85 + Math.random() * .3); }
+  s.spawn -= dt;
+  const pressure = wavePressure(s.wave);
+  if (s.spawn <= 0) {
+    const count = Math.min(pressure.batch, pressure.cap - s.enemies.length);
+    for (let i = 0; i < count; i++) spawnEnemy();
+    s.spawn = pressure.interval * (.85 + Math.random() * .3);
+  }
   s.fire -= dt; if (s.fire <= 0) fireWeapon();
   for (const bullet of s.bullets) { bullet.x += bullet.vx * dt; bullet.y += bullet.vy * dt; bullet.life -= dt; }
   for (const enemy of s.enemies) {

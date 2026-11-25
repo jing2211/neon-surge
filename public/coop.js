@@ -21,6 +21,7 @@ function connect(action, code) {
     if (data.type === 'start') { active = true; $('lobby').hidden = true; $('arena-section').hidden = false; requestAnimationFrame(draw); }
     if (data.type === 'state') {
       snapshot = data;
+      $('wave').textContent = data.wave;
       $('time').textContent = `00:${String(Math.max(0, Math.ceil(90 - data.time))).padStart(2, '0')}`;
       $('hp').textContent = data.hp;
       $('score').textContent = data.score;
