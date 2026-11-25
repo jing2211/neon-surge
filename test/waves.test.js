@@ -13,8 +13,8 @@ test('later waves spawn more enemies without exceeding the arena cap', () => {
     assert.ok(current.interval <= previous.interval);
     assert.ok(current.cap >= previous.cap);
   }
-  assert.ok(wavePressure(2).batch > wavePressure(1).batch);
-  assert.equal(wavePressure(4).batch, 3);
-  assert.equal(wavePressure(4).cap, 34);
-  assert.ok(wavePressure(20).cap <= 58);
+  assert.ok(wavePressure(3).batch > wavePressure(1).batch);
+  assert.equal(wavePressure(4).batch, 2);
+  assert.equal(wavePressure(4).cap, 28);
+  assert.ok(wavePressure(20).cap <= 48);
 });

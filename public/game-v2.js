@@ -292,18 +292,19 @@ async function end(victory) {
 function togglePause() { if (!state || state.ended || state.upgrading) return; state.paused = !state.paused; $('pause-overlay').classList.toggle('hidden', !state.paused); $('pause').textContent = state.paused ? 'ПРОДОЛЖИТЬ ▶' : 'ПАУЗА ‖'; lastFrame = performance.now(); }
 function pointerPosition(event) { const r = canvas.getBoundingClientRect(); return { x: event.clientX - r.left, y: event.clientY - r.top }; }
 function clearJoystick() { joystick = null; $('pad-thumb').style.transform = 'translate(-50%, -50%)'; }
-canvas.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; const p = pointerPosition(event); joystick = { source: 'canvas', id: event.pointerId, startX: p.x, startY: p.y, x: 0, y: 0 }; canvas.setPointerCapture(event.pointerId); });
-canvas.addEventListener('pointermove', event => { if (joystick?.source !== 'canvas' || joystick.id !== event.pointerId) return; const p = pointerPosition(event), dx = p.x - joystick.startX, dy = p.y - joystick.startY, length = Math.hypot(dx, dy); joystick.x = length > 36 ? dx / length : dx / 36; joystick.y = length > 36 ? dy / length : dy / 36; });
-for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => { if (joystick?.source === 'canvas' && joystick.id === event.pointerId) clearJoystick(); });
+canvas.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; event.preventDefault(); const p = pointerPosition(event); joystick = { source: 'canvas', id: event.pointerId, startX: p.x, startY: p.y, x: 0, y: 0 }; canvas.setPointerCapture(event.pointerId); });
+canvas.addEventListener('pointermove', event => { if (joystick?.source !== 'canvas' || joystick.id !== event.pointerId) return; event.preventDefault(); const p = pointerPosition(event), dx = p.x - joystick.startX, dy = p.y - joystick.startY, length = Math.hypot(dx, dy); joystick.x = length > 36 ? dx / length : dx / 36; joystick.y = length > 36 ? dy / length : dy / 36; });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => { if (joystick?.source === 'canvas' && joystick.id === event.pointerId) clearJoystick(); });
 const movePad = $('move-pad');
-movePad.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; joystick = { source: 'pad', id: event.pointerId, x: 0, y: 0 }; movePad.setPointerCapture(event.pointerId); });
+movePad.addEventListener('pointerdown', event => { if (!state || state.paused || joystick) return; event.preventDefault(); joystick = { source: 'pad', id: event.pointerId, x: 0, y: 0 }; movePad.setPointerCapture(event.pointerId); });
 movePad.addEventListener('pointermove', event => {
   if (joystick?.source !== 'pad' || joystick.id !== event.pointerId) return;
+  event.preventDefault();
   const r = movePad.getBoundingClientRect(), dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2), length = Math.hypot(dx, dy), scale = length > 42 ? 42 / length : 1;
   joystick.x = dx * scale / 42; joystick.y = dy * scale / 42;
   $('pad-thumb').style.transform = `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
 });
-for (const type of ['pointerup', 'pointercancel']) movePad.addEventListener(type, event => { if (joystick?.source === 'pad' && joystick.id === event.pointerId) clearJoystick(); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) movePad.addEventListener(type, event => { if (joystick?.source === 'pad' && joystick.id === event.pointerId) clearJoystick(); });
 window.addEventListener('keydown', event => { const key = event.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright', ' '].includes(key)) { event.preventDefault(); keys.add(key); } if (key === ' ' && currentScreen === 'game' && !event.repeat) tryDash(); if (key === 'escape' && currentScreen === 'game') togglePause(); });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state && !state.ended && !state.paused) togglePause(); });
